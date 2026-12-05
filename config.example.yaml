@@ -1,0 +1,93 @@
+# Guard-Dog SSO 配置文件模板
+# 复制为 config.yaml 后按实际环境修改，启动命令: ./guard-dog-sso -config config.yaml
+
+app:
+  env: development
+  listen_addr: ":8080"
+  base_url: "https://sso.local.test"
+  root_domain: "local.test"
+  default_redirect_url: "https://sso.local.test/security"
+  allowed_origins:
+    - "https://sso.local.test"
+    - "https://app1.local.test"
+    - "https://app2.local.test"
+  allowed_redirect_hosts:
+    - "sso.local.test"
+    - "app1.local.test"
+    - "app2.local.test"
+  allow_http_redirect: false
+  # 可选：设置后 /internal/auth/verify 要求携带 X-Internal-Token，留空则仅允许私网/本机 IP
+  internal_auth_token: ""
+
+session:
+  cookie_name: "gd_sid"
+  cookie_domain: ".local.test"
+  cookie_secure: true
+  # 服务端密钥（用于 OTP HMAC 签名，生产环境必须替换为 32+ 字节随机字符串）
+  otp_secret: "change-me-to-a-strong-random-secret-at-least-32-bytes"
+  idle_ttl: "168h"
+  absolute_ttl: "720h"
+  refresh_interval: "15m"
+
+auth:
+  # true: 手机号/邮箱首次登录或注册接口自动创建账号; false: 仅允许管理员预录入账号登录
+  allow_auto_register: true
+
+bootstrap_admin:
+  # 首次启动时若不存在该管理员账号则自动初始化（留空则跳过）
+  username: "admin"
+  password: "ChangeMe123!"
+  email: "admin@local.test"
+
+mysql:
+  dsn: "root:root@tcp(127.0.0.1:3306)/guard_dog_sso?charset=utf8mb4&parseTime=true&loc=UTC&multiStatements=true"
+  auto_migrate: true
+
+redis:
+  addr: "127.0.0.1:6379"
+  password: ""
+  db: 0
+
+webauthn:
+  # 固定设为根域名，上线后切勿随意更改
+  rp_id: "local.test"
+  rp_name: "Guard Dog SSO"
+  rp_origins:
+    - "https://sso.local.test"
+
+# 腾讯云通用 API 密钥（如短信与邮件共用同一 CAM 密钥可配在此处；也可在 sms / email 下分别覆盖）
+tencent_cloud:
+  secret_id: "your-tencent-cloud-secret-id"
+  secret_key: "your-tencent-cloud-secret-key"
+
+# 腾讯云短信 SMS (v20210111)
+sms:
+  # secret_id: ""
+  # secret_key: ""
+  region: "ap-guangzhou"
+  endpoint: "sms.tencentcloudapi.com"
+  sdk_app_id: "1400000000"
+  sign_name: "GuardDog"
+  template_id: "1234567"
+  # 可选：按场景（login / bind / reset）分别配置模板 ID，留空则回退到上方 template_id
+  scene_template_ids:
+    login: ""
+    bind: ""
+    reset: ""
+  # 模板含有效期参数（如“您的验证码为{1}，{2}分钟内有效”）时设为 true；仅含验证码单参数时设为 false
+  include_expire_param: true
+
+# 腾讯云邮件推送 SES (v20201002)
+email:
+  # secret_id: ""
+  # secret_key: ""
+  region: "ap-hongkong"
+  endpoint: "ses.tencentcloudapi.com"
+  from_address: "Guard Dog SSO <no-reply@mail.example.com>"
+  subject: "Guard Dog SSO 验证码"
+  template_id: 12345
+  # 可选：按场景（login / bind / reset）分别配置模板 ID，为 0 则回退到上方 template_id
+  scene_template_ids:
+    login: 0
+    bind: 0
+    reset: 0

@@ -1,0 +1,7 @@
+bin/
+*.exe
+config.yaml
+*.pem
+*.key
+web/node_modules/
+web/dist/
